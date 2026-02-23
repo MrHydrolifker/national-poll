@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>National Polls</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+  apiKey: "AIzaSyCGQTTMg0wfFNXfbs-iSvzWnaVwxr7fcTY",
+  authDomain: "chat-room-class-53227.firebaseapp.com",
+  projectId: "chat-room-class-53227",
+  storageBucket: "chat-room-class-53227.firebasestorage.app",
+  messagingSenderId: "878652271234",
+  appId: "1:878652271234:web:db98f866cecec5a983229b",
+  measurementId: "G-7FN10QJK2E"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const pollRef = doc(db, "polls", "pm2029");
+
+    const candidates = [
+      { name: "Narendra Modi", img: "https://is1-ssl.mzstatic.com/image/thumb/Podcasts126/v4/9a/44/b7/9a44b7c6-7e6a-8383-9edb-4c1616a37a56/mza_4222436687382789354.jpg/1200x1200bf-60.jpg" },
+      { name: "Rahul Gandhi", img: "https://bsmedia.business-standard.com/_media/bs/img/article/2024-04/09/full/1712635252-1054.jpg" },
+      { name: "Yogi Adityanath", img: "https://tse2.mm.bing.net/th/id/OIP.8RepvWzcRwRjAYSo_LI82AHaHa?rs=1&pid=ImgDetMain&o=7&rm=3" },
+      { name: "Amit Shah", img: "https://tse4.mm.bing.net/th/id/OIP.k5rSwVViojxa937XIAepAgHaFS?rs=1&pid=ImgDetMain&o=7&rm=3" },
+      { name: "Priyanka Gandhi", img: "https://browvopetshop.com/wp-content/uploads/2024/06/Priyanka-Gandhi-Biography.jpg" },
+      { name: "Mamata Banerjee", img: "https://tse4.mm.bing.net/th/id/OIP.RzzLR36bvMB6oF-bIcEw5gHaGO?rs=1&pid=ImgDetMain&o=7&rm=3" },
+      { name: "M.K. Stalin", img: "https://images.thequint.com/thequint/2023-03/25a98599-6cd2-42eb-bd92-1f349707e2c0/MKStalin_PTI_8032021_1200_1.jpg" },
+      { name: "Tejashwi Yadav", img: "https://thedailyguardian.com/wp-content/uploads/2025/10/tejashwi-yadav.jpg" },
+      { name: "Shashi Tharoor", img: "https://www.thestatesman.com/wp-content/uploads/2022/09/Shashi-Tharoor-1.jpg" }
+    ];
+
+    const defaultVotes = {
+      "Narendra Modi": 120,
+      "Rahul Gandhi": 80,
+      "Yogi Adityanath": 60,
+      "Amit Shah": 40,
+      "Priyanka Gandhi": 25,
+      "Mamata Banerjee": 35,
+      "M.K. Stalin": 30,
+      "Tejashwi Yadav": 20,
+      "Shashi Tharoor": 15
+    };
+
+    let votes = {};
+    let userChoice = localStorage.getItem("nationalPollChoice");
+    let userVoted = localStorage.getItem("nationalPollUserVoted");
+
+    async function ensurePollExists() {
+      const snap = await getDoc(pollRef);
+      if (!snap.exists()) {
+        await setDoc(pollRef, { votes: defaultVotes });
+      }
+    }
+
+    function render(votesData) {
+      const votedLabel = document.getElementById("yourVote");
+      if (userChoice) {
+        votedLabel.textContent = "Your vote: " + userChoice;
+        votedLabel.style.display = "block";
+      } else {
+        votedLabel.style.display = "none";
+      }
+      const container = document.getElementById("options");
+      container.innerHTML = "";
+
+      let total = 0;
+      candidates.forEach(c => total += votesData[c.name] || 0);
+
+      candidates.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "option";
+        if (userChoice === c.name) div.classList.add("selected");
+        div.innerHTML = `
+          <div class="candidate">
+            <img src="${c.img}" alt="${c.name}">
+            <span>${c.name}</span>
+          </div>
+          <span class="votes">${votesData[c.name] || 0}</span>
+        `;
+        div.onclick = () => vote(c.name);
+        container.appendChild(div);
+      });
+
+      document.getElementById("totalVotes").innerText = "Total Votes: " + total;
+    }
+
+    async function vote(name) {
+      if (userChoice) {
+        alert("You already voted: " + userChoice);
+        return;
+      }
+      if (userVoted) {
+        alert("You already voted on this device.");
+        return;
+      }
+
+      const snap = await getDoc(pollRef);
+      const data = snap.data().votes;
+      data[name] = (data[name] || 0) + 1;
+
+      await updateDoc(pollRef, { votes: data });
+
+      localStorage.setItem("nationalPollUserVoted", "yes");
+      localStorage.setItem("nationalPollChoice", name);
+      userChoice = name;
+      userVoted = true;
+    }
+
+    async function init() {
+      await ensurePollExists();
+
+      onSnapshot(pollRef, (docSnap) => {
+        votes = docSnap.data().votes;
+        render(votes);
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0a1f44, #020617 70%);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      width: 95%;
+      max-width: 750px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 30px 28px 25px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+    }
+    h1 {
+      margin: 0 0 6px;
+      text-align: center;
+      font-weight: 700;
+      background: linear-gradient(90deg, #60a5fa, #22d3ee);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { text-align: center; font-size: 14px; opacity: 0.7; margin-bottom: 18px; }
+    .poll-question { font-size: 20px; font-weight: 600; margin: 22px 0 16px; text-align: center; }
+    .option {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(14,165,233,0.08));
+      border: 1px solid rgba(148,163,184,0.18);
+      padding: 10px 14px; border-radius: 14px; margin-bottom: 10px;
+      cursor: pointer; transition: all 0.25s ease;
+    }
+    .option.selected { border-color:#22c55e; box-shadow:0 0 0 2px rgba(34,197,94,0.6) inset, 0 8px 20px rgba(34,197,94,0.35);} 
+    .option:hover { transform: translateY(-2px) scale(1.01); border-color: rgba(96,165,250,0.5); box-shadow: 0 8px 20px rgba(37,99,235,0.35); }
+    .candidate { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+    .candidate img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.3); }
+    .votes { font-weight: 700; color: #38bdf8; min-width: 30px; text-align: right; }
+    .total { margin-top: 14px; text-align: center; opacity: 0.75; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>National Polls</h1>
+    <div class="subtitle">India Public Opinion Tracker</div>
+    <div class="poll-question">Who will be Prime Minister of India in 2029?</div>
+    <div id="options"></div>
+    <div id="yourVote" style="display:none;margin-top:10px;text-align:center;font-weight:600;color:#22c55e"></div>
+    <div class="total" id="totalVotes"></div>
+  </div>
+</body>
+</html>
