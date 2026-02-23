@@ -101,27 +101,35 @@
     }
 
     async function vote(name) {
-      if (userChoice) {
-        alert("You already voted: " + userChoice);
-        return;
-      }
-      if (userVoted) {
-        alert("You already voted on this device.");
-        return;
-      }
+  if (userChoice) {
+    alert("You already voted: " + userChoice);
+    return;
+  }
+  if (userVoted) {
+    alert("You already voted on this device.");
+    return;
+  }
 
-      const snap = await getDoc(pollRef);
-      const data = snap.data().votes;
-      data[name] = (data[name] || 0) + 1;
+  // ✅ update locally first (instant UI)
+  votes[name] = (votes[name] || 0) + 1;
+  userChoice = name;
+  userVoted = true;
 
-      await updateDoc(pollRef, { votes: data });
+  localStorage.setItem("nationalPollUserVoted", "yes");
+  localStorage.setItem("nationalPollChoice", name);
 
-      localStorage.setItem("nationalPollUserVoted", "yes");
-      localStorage.setItem("nationalPollChoice", name);
-      userChoice = name;
-      userVoted = true;
-    }
+  render(votes); // 🔹 instantly show green selected + updated count
 
+  // ✅ then sync with Firestore
+  try {
+    const snap = await getDoc(pollRef);
+    const data = snap.data().votes;
+    data[name] = (data[name] || 0) + 1;
+    await updateDoc(pollRef, { votes: data });
+  } catch (e) {
+    console.error("Vote sync failed:", e);
+  }
+}
     async function init() {
       await ensurePollExists();
 
